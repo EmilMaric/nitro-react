@@ -1,13 +1,14 @@
 import { RoomEngineObjectEvent, RoomObjectCategory, RoomSessionEvent } from '@nitrots/nitro-renderer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBetween } from 'use-between';
-import { GetRoomEngine, IWiredPanelControl, SendMessageComposer, WIRED_PANEL_CLASSNAME, WiredPanelDataEvent, WiredPanelDeleteControlComposer, WiredPanelOpenComposer, WiredPanelSaveControlComposer } from '../../api';
+import { GetRoomEngine, IWiredPanelControl, IWiredPanelType, SendMessageComposer, SetWiredPanelItemIds, WIRED_PANEL_CLASSNAME, WiredPanelAddItemComposer, WiredPanelDataEvent, WiredPanelDeleteControlComposer, WiredPanelOpenComposer, WiredPanelOpenItemComposer, WiredPanelRemoveItemComposer, WiredPanelSaveControlComposer } from '../../api';
 import { useMessageEvent, useRoomEngineEvent, useRoomSessionManagerEvent } from '../events';
 
 export interface IWiredPanelData
 {
     panelItemId: number;
     controls: IWiredPanelControl[];
+    types: IWiredPanelType[];
 }
 
 const useWiredPanelState = () =>
@@ -44,12 +45,20 @@ const useWiredPanelState = () =>
         setSelectedControlId(null);
     }
 
+    const addItem = (controlId: number, baseItemId: number) => SendMessageComposer(new WiredPanelAddItemComposer(controlId, baseItemId));
+
+    const removeItem = (itemId: number) => SendMessageComposer(new WiredPanelRemoveItemComposer(itemId));
+
+    const openItem = (itemId: number) => SendMessageComposer(new WiredPanelOpenItemComposer(itemId));
+
     useMessageEvent<WiredPanelDataEvent>(WiredPanelDataEvent, event =>
     {
         const parser = event.getParser();
         const controls = parser.controls;
 
-        setPanel({ panelItemId: parser.panelItemId, controls });
+        SetWiredPanelItemIds(controls);
+
+        setPanel({ panelItemId: parser.panelItemId, controls, types: parser.types });
         setIsVisible(true);
 
         setSelectedControlId(prevValue =>
@@ -72,9 +81,10 @@ const useWiredPanelState = () =>
     {
         close();
         setPanel(null);
+        SetWiredPanelItemIds([]);
     });
 
-    return { isVisible, panel, selectedControlId, setSelectedControlId, open, close, createControl, saveControl, deleteControls };
+    return { isVisible, panel, selectedControlId, setSelectedControlId, open, close, createControl, saveControl, deleteControls, addItem, removeItem, openItem };
 }
 
 export const useWiredPanel = () => useBetween(useWiredPanelState);

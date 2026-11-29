@@ -1,6 +1,19 @@
 .nitro-wired-panel {
     width: 440px;
 
+    // Same buttons as the rest of the client (Bootstrap .btn), in each category's colour.
+    .btn-wired-trigger {
+        @include button-variant($purple, $purple);
+    }
+
+    .btn-wired-condition {
+        @include button-variant($warning, $warning);
+    }
+
+    .btn-wired-effect {
+        @include button-variant($primary, $primary);
+    }
+
     .wired-panel-controls {
         min-width: 0;
     }
@@ -13,13 +26,44 @@
         font-size: 20px;
     }
 
-    // The shop list's rows are 23px high; a little more room reads better here.
+    .wired-panel-sections {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .wired-panel-section {
+        min-width: 0;
+
+        &.effects {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+        }
+
+        .btn .fa-icon {
+            margin-right: 4px;
+        }
+    }
+
+    // The shop list's rows are 23px high; WIRED icons need a little more room.
     .wired-panel-list .layout-grid-item {
         height: 26px !important;
         cursor: pointer;
 
+        .furni-image {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            object-fit: scale-down;
+        }
+
         &:hover {
             background-color: #b6bec5;
         }
+    }
+
+    .wired-panel-remove {
+        color: $danger !important;
+        cursor: pointer;
     }
 }

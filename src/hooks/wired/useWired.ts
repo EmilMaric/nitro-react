@@ -1,7 +1,7 @@
 import { ConditionDefinition, Triggerable, TriggerDefinition, UpdateActionMessageComposer, UpdateConditionMessageComposer, UpdateTriggerMessageComposer, WiredActionDefinition, WiredFurniActionEvent, WiredFurniConditionEvent, WiredFurniTriggerEvent, WiredSaveSuccessEvent } from '@nitrots/nitro-renderer';
 import { useEffect, useState } from 'react';
 import { useBetween } from 'use-between';
-import { IsOwnerOfFloorFurniture, LocalizeText, SendMessageComposer, WiredFurniType, WiredSelectionVisualizer } from '../../api';
+import { IsOwnerOfFloorFurniture, IsWiredPanelItem, LocalizeText, SendMessageComposer, WiredFurniType, WiredSelectionVisualizer } from '../../api';
 import { useMessageEvent } from '../events';
 import { useNotification } from '../notification';
 
@@ -37,7 +37,8 @@ const useWiredState = () =>
             }
         }
 
-        if(!IsOwnerOfFloorFurniture(trigger.id))
+        // WIRED Control Panel boxes aren't in the room, so ownership can't be checked; the server checks rights.
+        if(!IsWiredPanelItem(trigger.id) && !IsOwnerOfFloorFurniture(trigger.id))
         {
             showConfirm(LocalizeText('wiredfurni.nonowner.change.confirm.body'), () =>
             {
