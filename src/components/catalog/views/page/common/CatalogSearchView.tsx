@@ -12,7 +12,7 @@ export const CatalogSearchView: FC<{}> = props =>
 
     useEffect(() =>
     {
-        let search = searchValue?.toLocaleLowerCase().replace(' ', '');
+        let search = searchValue?.toLocaleLowerCase().replace(/\s+/g, '');
 
         if(!search || !search.length)
         {
@@ -38,7 +38,7 @@ export const CatalogSearchView: FC<{}> = props =>
 
                 if((currentType === CatalogType.NORMAL) && furniture.excludeDynamic) continue;
 
-                const searchValues = [ furniture.className, furniture.name, furniture.description ].join(' ').replace(/ /gi, '').toLowerCase();
+                const searchValues = [ furniture.className, furniture.name, furniture.description ].join(' ').replace(/\s/g, '').toLowerCase();
 
                 if((currentType === CatalogType.BUILDER) && (furniture.purchaseOfferId === -1) && (furniture.rentOfferId === -1))
                 {
