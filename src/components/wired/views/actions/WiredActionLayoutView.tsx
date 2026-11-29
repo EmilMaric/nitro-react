@@ -21,6 +21,7 @@ import { WiredActionMoveFurniToView } from './WiredActionMoveFurniToView';
 import { WiredActionMoveFurniView } from './WiredActionMoveFurniView';
 import { WiredActionMuteUserView } from './WiredActionMuteUserView';
 import { WiredActionResetView } from './WiredActionResetView';
+import { WiredActionRunControlView } from './WiredActionRunControlView';
 import { WiredActionSetFurniStateToView } from './WiredActionSetFurniStateToView';
 import { WiredActionTeleportView } from './WiredActionTeleportView';
 import { WiredActionToggleFurniStateView } from './WiredActionToggleFurniStateView';
@@ -73,6 +74,8 @@ export const WiredActionLayoutView = (code: number) =>
             return <WiredActionMuteUserView />;
         case WiredActionLayoutCode.RESET:
             return <WiredActionResetView />;
+        case WiredActionLayoutCode.RUN_CONTROL:
+            return <WiredActionRunControlView />;
         case WiredActionLayoutCode.SET_FURNI_STATE:
             return <WiredActionSetFurniStateToView />;
         case WiredActionLayoutCode.TELEPORT:
