@@ -1,6 +1,6 @@
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useMemo, useState } from 'react';
 import { FaPlus, FaTimes } from 'react-icons/fa';
-import { GetSessionDataManager, IWiredPanelControl, IWiredPanelItem, IWiredPanelType, LocalizeText, WiredPanelCategory } from '../../api';
+import { GetSessionDataManager, IWiredPanelControl, IWiredPanelItem, IWiredPanelType, LocalizeText, WiredPanelCategory, WiredPanelConditionMode, WiredPanelEffectMode } from '../../api';
 import { AutoGrid, Button, Column, Flex, LayoutFurniIconImageView, LayoutGridItem, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../common';
 import { IWiredPanelData, useNotification, useWiredPanel } from '../../hooks';
 
@@ -19,7 +19,7 @@ const GetWiredName = (spriteId: number, fallback: string) =>
 }
 
 // A list in the same style as the shop's page list: dark text on blue-grey rows, with the WIRED furni's icon.
-const WiredPanelList: FC<{ rows: { key: number, spriteId?: number, name: string, extra?: string, title?: string, onClick?: () => void, onDoubleClick?: () => void, onRemove?: () => void }[], maxHeight?: number }> = props =>
+const WiredPanelList: FC<{ rows: { key: number, spriteId?: number, name: string, extra?: string, title?: string, active?: boolean, onClick?: () => void, onDoubleClick?: () => void, onRemove?: () => void }[], maxHeight?: number }> = props =>
 {
     const { rows = [], maxHeight = 140 } = props;
 
@@ -27,7 +27,7 @@ const WiredPanelList: FC<{ rows: { key: number, spriteId?: number, name: string,
         <Column className="nitro-catalog-navigation-grid-container wired-panel-list rounded p-1" overflow="auto" style={ { maxHeight } }>
             <AutoGrid gap={ 1 } columnCount={ 1 }>
                 { rows.map(row =>
-                    <LayoutGridItem key={ row.key } gap={ 1 } column={ false } title={ row.title } onClick={ row.onClick } onDoubleClick={ row.onDoubleClick }>
+                    <LayoutGridItem key={ row.key } gap={ 1 } column={ false } itemActive={ !!row.active } title={ row.title } onClick={ row.onClick } onDoubleClick={ row.onDoubleClick }>
                         { (row.spriteId > 0) && <LayoutFurniIconImageView productType="s" productClassId={ row.spriteId } /> }
                         <Text grow truncate>{ row.name }</Text>
                         { row.extra && <Text small variant="muted">{ row.extra }</Text> }
@@ -76,17 +76,30 @@ export const WiredPanelView: FC<{}> = props =>
     );
 }
 
-// The control list: click a control to edit it.
+// The control list: click controls to select them. One selected can be edited, several can be deleted together.
 const WiredPanelControlListView: FC<{ panel: IWiredPanelData }> = props =>
 {
     const { panel = null } = props;
-    const { setSelectedControlId = null, close = null, createControl = null } = useWiredPanel();
+    const [ checkedIds, setCheckedIds ] = useState<number[]>([]);
+    const { setSelectedControlId = null, close = null, createControl = null, copyControl = null, deleteControls = null } = useWiredPanel();
+    const { showConfirm = null } = useNotification();
+
+    // Forget controls that no longer exist (deleted here or by someone else).
+    const selectedIds = useMemo(() => checkedIds.filter(id => panel.controls.some(control => (control.id === id))), [ checkedIds, panel.controls ]);
+
+    const toggle = (controlId: number) => setCheckedIds(prevValue => (prevValue.includes(controlId) ? prevValue.filter(id => (id !== controlId)) : [ ...prevValue, controlId ]));
+
+    const confirmDelete = () => showConfirm(LocalizeText('wiredpanel.delete.selected.confirm', [ 'count' ], [ selectedIds.length.toString() ]), () =>
+    {
+        deleteControls(selectedIds);
+        setCheckedIds([]);
+    }, null, null, null, LocalizeText('wiredpanel.delete'));
 
     return (
         <>
             <Flex gap={ 3 }>
                 <Column grow className="wired-panel-controls">
-                    <WiredPanelList maxHeight={ 160 } rows={ panel.controls.map(control => ({ key: control.id, name: control.name, extra: control.items.length.toString(), title: control.name, onClick: () => setSelectedControlId(control.id) })) } />
+                    <WiredPanelList maxHeight={ 160 } rows={ panel.controls.map(control => ({ key: control.id, name: control.name, extra: (control.enabled ? control.items.length.toString() : LocalizeText('wiredpanel.off')), title: control.name, active: selectedIds.includes(control.id), onClick: () => toggle(control.id) })) } />
                 </Column>
                 <Column center gap={ 1 } className="flex-shrink-0">
                     <Button variant="primary" classNames={ [ 'wired-panel-add' ] } onClick={ createControl }><FaPlus /></Button>
@@ -94,6 +107,12 @@ const WiredPanelControlListView: FC<{ panel: IWiredPanelData }> = props =>
                 </Column>
             </Flex>
             <Text small center>{ LocalizeText('wiredpanel.list.text') }</Text>
+            { (selectedIds.length === 1) &&
+                <Flex gap={ 1 }>
+                    <Button fullWidth variant="primary" onClick={ () => setSelectedControlId(selectedIds[0]) }>{ LocalizeText('wiredpanel.edit') }</Button>
+                    <Button fullWidth variant="primary" onClick={ () => copyControl(selectedIds[0]) }>{ LocalizeText('wiredpanel.copy') }</Button>
+                </Flex> }
+            { (selectedIds.length > 1) && <Button fullWidth variant="danger" onClick={ confirmDelete }>{ LocalizeText('wiredpanel.delete.selected', [ 'count' ], [ selectedIds.length.toString() ]) }</Button> }
             <Button fullWidth variant="secondary" onClick={ close }>{ LocalizeText('cancel') }</Button>
         </>
     );
@@ -103,15 +122,24 @@ const WiredPanelControlView: FC<{ panel: IWiredPanelData, control: IWiredPanelCo
 {
     const { panel = null, control = null } = props;
     const [ name, setName ] = useState<string>(control.name);
+    const [ enabled, setEnabled ] = useState<boolean>(control.enabled);
+    const [ effectMode, setEffectMode ] = useState<number>(control.effectMode);
+    const [ conditionMode, setConditionMode ] = useState<number>(control.conditionMode);
     const [ pickerCategory, setPickerCategory ] = useState<number>(null);
     const { setSelectedControlId = null, saveControl = null, deleteControls = null, addItem = null, removeItem = null, openItem = null } = useWiredPanel();
     const { showConfirm = null } = useNotification();
 
     useEffect(() => setName(control.name), [ control.name ]);
 
+    useEffect(() => setEnabled(control.enabled), [ control.enabled ]);
+
+    useEffect(() => setEffectMode(control.effectMode), [ control.effectMode ]);
+
+    useEffect(() => setConditionMode(control.conditionMode), [ control.conditionMode ]);
+
     const save = () =>
     {
-        if(name.trim() !== control.name) saveControl(control.id, name);
+        if((name.trim() !== control.name) || (enabled !== control.enabled) || (effectMode !== control.effectMode) || (conditionMode !== control.conditionMode)) saveControl(control.id, name, enabled, effectMode, conditionMode);
 
         setSelectedControlId(null);
     }
@@ -130,6 +158,23 @@ const WiredPanelControlView: FC<{ panel: IWiredPanelData, control: IWiredPanelCo
                 <Text bold>{ LocalizeText('wiredpanel.name') }</Text>
                 <input type="text" className="form-control form-control-sm" maxLength={ 50 } value={ name } onChange={ event => setName(event.target.value) } onKeyDown={ event => ((event.key === 'Enter') && save()) } />
             </Flex>
+            <Flex alignItems="center" gap={ 1 }>
+                <input id="wired-panel-enabled" type="checkbox" className="form-check-input" checked={ enabled } onChange={ event => setEnabled(event.target.checked) } />
+                <label htmlFor="wired-panel-enabled" className="form-check-label">{ LocalizeText('wiredpanel.enabled') }</label>
+            </Flex>
+            <div className="wired-panel-modes">
+                <Text bold>{ LocalizeText('wiredpanel.effects.mode') }</Text>
+                <select className="form-select form-select-sm" value={ effectMode } onChange={ event => setEffectMode(parseInt(event.target.value)) }>
+                    <option value={ WiredPanelEffectMode.ALL }>{ LocalizeText('wiredpanel.effects.all') }</option>
+                    <option value={ WiredPanelEffectMode.RANDOM }>{ LocalizeText('wiredpanel.effects.random') }</option>
+                    <option value={ WiredPanelEffectMode.IN_TURN }>{ LocalizeText('wiredpanel.effects.inturn') }</option>
+                </select>
+                <Text bold>{ LocalizeText('wiredpanel.conditions.mode') }</Text>
+                <select className="form-select form-select-sm" value={ conditionMode } onChange={ event => setConditionMode(parseInt(event.target.value)) }>
+                    <option value={ WiredPanelConditionMode.ALL }>{ LocalizeText('wiredpanel.conditions.all') }</option>
+                    <option value={ WiredPanelConditionMode.ANY }>{ LocalizeText('wiredpanel.conditions.any') }</option>
+                </select>
+            </div>
             <div className="wired-panel-sections">
                 { CATEGORIES.map(({ category, key, className }) =>
                 {
