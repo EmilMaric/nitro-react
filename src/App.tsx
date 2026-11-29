@@ -1,6 +1,6 @@
 import { ConfigurationEvent, GetAssetManager, HabboWebTools, LegacyExternalInterface, Nitro, NitroCommunicationDemoEvent, NitroConfiguration, NitroEvent, NitroLocalizationEvent, NitroVersion, RoomEngineEvent } from '@nitrots/nitro-renderer';
 import { FC, useCallback, useEffect, useState } from 'react';
-import { ApplyFurniIconOverrides, GetCommunication, GetConfiguration, GetNitroInstance, GetUIVersion } from './api';
+import { ApplyFurniIconOverrides, GetCommunication, GetConfiguration, GetNitroInstance, GetUIVersion, RegisterWiredPanelMessages } from './api';
 import { Base, TransitionAnimation, TransitionAnimationTypes } from './common';
 import { LoadingView } from './components/loading/LoadingView';
 import { MainView } from './components/main/MainView';
@@ -89,6 +89,7 @@ export const App: FC<{}> = props =>
                 if(status)
                 {
                     GetCommunication().init();
+                    RegisterWiredPanelMessages();
 
                     setPercent(prevValue => (prevValue + 20))
                 }

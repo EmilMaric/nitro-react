@@ -1,8 +1,8 @@
-import { GetGuestRoomResultEvent, NavigatorSearchComposer, RateFlatMessageComposer } from '@nitrots/nitro-renderer';
+import { GetGuestRoomResultEvent, NavigatorSearchComposer, RateFlatMessageComposer, RoomControllerLevel } from '@nitrots/nitro-renderer';
 import { FC, useEffect, useState } from 'react';
-import { CreateLinkEvent, GetRoomEngine, LocalizeText, SendMessageComposer } from '../../../../api';
+import { CreateLinkEvent, GetRoomEngine, GetSessionDataManager, LocalizeText, SendMessageComposer, WIRED_PANEL_CLASSNAME } from '../../../../api';
 import { Base, classNames, Column, Flex, Text, TransitionAnimation, TransitionAnimationTypes } from '../../../../common';
-import { useMessageEvent, useNavigator, useRoom } from '../../../../hooks';
+import { useHasWiredPanel, useMessageEvent, useNavigator, useRoom, useWiredPanel } from '../../../../hooks';
 
 export const RoomToolsWidgetView: FC<{}> = props =>
 {
@@ -13,6 +13,16 @@ export const RoomToolsWidgetView: FC<{}> = props =>
     const [ isOpen, setIsOpen ] = useState<boolean>(false);
     const { navigatorData = null } = useNavigator();
     const { roomSession = null } = useRoom();
+    const { open: openWiredPanel = null } = useWiredPanel();
+    const hasWiredPanel = useHasWiredPanel(roomSession?.roomId);
+    const canUseWiredPanel = hasWiredPanel && !!roomSession && (roomSession.isRoomOwner || (roomSession.controllerLevel >= RoomControllerLevel.GUEST) || GetSessionDataManager().isModerator);
+
+    const getWiredPanelIconUrl = () =>
+    {
+        const furniData = GetSessionDataManager().getWallItemDataByName(WIRED_PANEL_CLASSNAME);
+
+        return (furniData ? GetRoomEngine().getFurnitureWallIconUrl(furniData.id) : null);
+    }
 
     const handleToolClick = (action: string, value?: string) =>
     {
@@ -33,6 +43,9 @@ export const RoomToolsWidgetView: FC<{}> = props =>
 
                     return !prevValue;
                 });
+                return;
+            case 'wired_panel':
+                openWiredPanel();
                 return;
             case 'chat_history':
                 CreateLinkEvent('chat-history/toggle');
@@ -76,6 +89,10 @@ export const RoomToolsWidgetView: FC<{}> = props =>
                 <Base pointer title={ LocalizeText('room.settings.button.text') } className="icon icon-cog" onClick={ () => handleToolClick('settings') } />
                 <Base pointer title={ LocalizeText('room.zoom.button.text') } onClick={ () => handleToolClick('zoom') } className={ classNames('icon', (!isZoomedIn && 'icon-zoom-less'), (isZoomedIn && 'icon-zoom-more')) } />
                 <Base pointer title={ LocalizeText('room.chathistory.button.text') } onClick={ () => handleToolClick('chat_history') } className="icon icon-chat-history" />
+                { canUseWiredPanel &&
+                    <Base pointer title={ LocalizeText('wiredpanel.title') } onClick={ () => handleToolClick('wired_panel') } className="wired-panel-tool">
+                        <img src={ getWiredPanelIconUrl() } alt={ LocalizeText('wiredpanel.title') } />
+                    </Base> }
                 { navigatorData.canRate &&
                     <Base pointer title={ LocalizeText('room.like.button.text') } onClick={ () => handleToolClick('like_room') } className="icon icon-like-room" /> }
             </Column>
