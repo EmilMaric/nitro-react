@@ -5,6 +5,8 @@ import { GetCommunication } from '../nitro';
 // Incoming/Outgoing constants and are unused by the renderer.
 const WIRED_PANEL_DATA = 9310;
 const WIRED_PANEL_OPEN = 9300;
+const WIRED_PANEL_SAVE_CONTROL = 9301;
+const WIRED_PANEL_DELETE_CONTROL = 9302;
 
 export const WIRED_PANEL_CLASSNAME = 'wired_control_panel';
 
@@ -116,6 +118,28 @@ export class WiredPanelOpenComposer extends WiredPanelComposer<[]>
     }
 }
 
+/** Creates a control (controlId 0) or renames one. */
+export class WiredPanelSaveControlComposer extends WiredPanelComposer<[ number, string ]>
+{
+    constructor(controlId: number, name: string)
+    {
+        super();
+
+        this._data = [ controlId, name ];
+    }
+}
+
+/** Deletes one or more controls: the count, then the control ids. */
+export class WiredPanelDeleteControlComposer extends WiredPanelComposer<number[]>
+{
+    constructor(...controlIds: number[])
+    {
+        super();
+
+        this._data = [ controlIds.length, ...controlIds ];
+    }
+}
+
 export const RegisterWiredPanelMessages = () =>
 {
     GetCommunication().connection.registerMessages({
@@ -123,7 +147,9 @@ export const RegisterWiredPanelMessages = () =>
             [ WIRED_PANEL_DATA, WiredPanelDataEvent ]
         ]),
         composers: new Map<number, Function>([
-            [ WIRED_PANEL_OPEN, WiredPanelOpenComposer ]
+            [ WIRED_PANEL_OPEN, WiredPanelOpenComposer ],
+            [ WIRED_PANEL_SAVE_CONTROL, WiredPanelSaveControlComposer ],
+            [ WIRED_PANEL_DELETE_CONTROL, WiredPanelDeleteControlComposer ]
         ])
     });
 }
