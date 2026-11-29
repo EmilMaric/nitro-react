@@ -7,8 +7,18 @@ const WIRED_PANEL_DATA = 9310;
 const WIRED_PANEL_OPEN = 9300;
 const WIRED_PANEL_SAVE_CONTROL = 9301;
 const WIRED_PANEL_DELETE_CONTROL = 9302;
+const WIRED_PANEL_ADD_ITEM = 9303;
+const WIRED_PANEL_REMOVE_ITEM = 9304;
+const WIRED_PANEL_OPEN_ITEM = 9305;
 
 export const WIRED_PANEL_CLASSNAME = 'wired_control_panel';
+
+export class WiredPanelCategory
+{
+    public static TRIGGER: number = 0;
+    public static CONDITION: number = 1;
+    public static EFFECT: number = 2;
+}
 
 export interface IWiredPanelItem
 {
@@ -25,15 +35,25 @@ export interface IWiredPanelControl
     items: IWiredPanelItem[];
 }
 
+export interface IWiredPanelType
+{
+    baseItemId: number;
+    spriteId: number;
+    category: number;
+    name: string;
+}
+
 export class WiredPanelDataParser implements IMessageParser
 {
     private _panelItemId: number;
     private _controls: IWiredPanelControl[];
+    private _types: IWiredPanelType[];
 
     public flush(): boolean
     {
         this._panelItemId = 0;
         this._controls = [];
+        this._types = [];
 
         return true;
     }
@@ -66,6 +86,15 @@ export class WiredPanelDataParser implements IMessageParser
             controlCount--;
         }
 
+        let typeCount = wrapper.readInt();
+
+        while(typeCount > 0)
+        {
+            this._types.push({ baseItemId: wrapper.readInt(), spriteId: wrapper.readInt(), category: wrapper.readInt(), name: wrapper.readString() });
+
+            typeCount--;
+        }
+
         return true;
     }
 
@@ -77,6 +106,11 @@ export class WiredPanelDataParser implements IMessageParser
     public get controls(): IWiredPanelControl[]
     {
         return this._controls;
+    }
+
+    public get types(): IWiredPanelType[]
+    {
+        return this._types;
     }
 }
 
@@ -140,6 +174,38 @@ export class WiredPanelDeleteControlComposer extends WiredPanelComposer<number[]
     }
 }
 
+/** Adds a trigger, condition or effect to a control. */
+export class WiredPanelAddItemComposer extends WiredPanelComposer<[ number, number ]>
+{
+    constructor(controlId: number, baseItemId: number)
+    {
+        super();
+
+        this._data = [ controlId, baseItemId ];
+    }
+}
+
+export class WiredPanelRemoveItemComposer extends WiredPanelComposer<[ number ]>
+{
+    constructor(itemId: number)
+    {
+        super();
+
+        this._data = [ itemId ];
+    }
+}
+
+/** Opens the existing WIRED editor for a box in a control. */
+export class WiredPanelOpenItemComposer extends WiredPanelComposer<[ number ]>
+{
+    constructor(itemId: number)
+    {
+        super();
+
+        this._data = [ itemId ];
+    }
+}
+
 export const RegisterWiredPanelMessages = () =>
 {
     GetCommunication().connection.registerMessages({
@@ -149,7 +215,22 @@ export const RegisterWiredPanelMessages = () =>
         composers: new Map<number, Function>([
             [ WIRED_PANEL_OPEN, WiredPanelOpenComposer ],
             [ WIRED_PANEL_SAVE_CONTROL, WiredPanelSaveControlComposer ],
-            [ WIRED_PANEL_DELETE_CONTROL, WiredPanelDeleteControlComposer ]
+            [ WIRED_PANEL_DELETE_CONTROL, WiredPanelDeleteControlComposer ],
+            [ WIRED_PANEL_ADD_ITEM, WiredPanelAddItemComposer ],
+            [ WIRED_PANEL_REMOVE_ITEM, WiredPanelRemoveItemComposer ],
+            [ WIRED_PANEL_OPEN_ITEM, WiredPanelOpenItemComposer ]
         ])
     });
 }
+
+// The boxes on the panel aren't in the room, so the WIRED editor's "you don't own this furni" check can't find them.
+const panelItemIds = new Set<number>();
+
+export const SetWiredPanelItemIds = (controls: IWiredPanelControl[]) =>
+{
+    panelItemIds.clear();
+
+    for(const control of controls) for(const item of control.items) panelItemIds.add(item.itemId);
+}
+
+export const IsWiredPanelItem = (itemId: number) => panelItemIds.has(itemId);
