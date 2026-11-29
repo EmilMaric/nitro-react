@@ -29,7 +29,7 @@ export const NotificationDefaultConfirmView: FC<NotificationDefaultConfirmViewPr
     return (
         <LayoutNotificationAlertView title={ title } onClose={ onClose } { ...rest } type={ NotificationAlertType.ALERT }>
             <Flex grow center>
-                <Text>{ message }</Text>
+                <Text center>{ message }</Text>
             </Flex>
             <Flex gap={ 1 }>
                 <Button fullWidth variant="danger" onClick={ cancel }>{ cancelText }</Button>
