@@ -10,6 +10,7 @@ const WIRED_PANEL_DELETE_CONTROL = 9302;
 const WIRED_PANEL_ADD_ITEM = 9303;
 const WIRED_PANEL_REMOVE_ITEM = 9304;
 const WIRED_PANEL_OPEN_ITEM = 9305;
+const WIRED_PANEL_COPY_CONTROL = 9306;
 
 export const WIRED_PANEL_CLASSNAME = 'wired_control_panel';
 
@@ -28,10 +29,27 @@ export interface IWiredPanelItem
     name: string;
 }
 
+// How a control runs its effects and checks its conditions; replaces the WIRED extras of a stack.
+export class WiredPanelEffectMode
+{
+    public static ALL: number = 0;
+    public static RANDOM: number = 1;
+    public static IN_TURN: number = 2;
+}
+
+export class WiredPanelConditionMode
+{
+    public static ALL: number = 0;
+    public static ANY: number = 1;
+}
+
 export interface IWiredPanelControl
 {
     id: number;
     name: string;
+    enabled: boolean;
+    effectMode: number;
+    conditionMode: number;
     items: IWiredPanelItem[];
 }
 
@@ -70,6 +88,9 @@ export class WiredPanelDataParser implements IMessageParser
         {
             const id = wrapper.readInt();
             const name = wrapper.readString();
+            const enabled = wrapper.readBoolean();
+            const effectMode = wrapper.readInt();
+            const conditionMode = wrapper.readInt();
             const items: IWiredPanelItem[] = [];
 
             let itemCount = wrapper.readInt();
@@ -81,7 +102,7 @@ export class WiredPanelDataParser implements IMessageParser
                 itemCount--;
             }
 
-            this._controls.push({ id, name, items });
+            this._controls.push({ id, name, enabled, effectMode, conditionMode, items });
 
             controlCount--;
         }
@@ -153,13 +174,24 @@ export class WiredPanelOpenComposer extends WiredPanelComposer<[]>
 }
 
 /** Creates a control (controlId 0) or renames one. */
-export class WiredPanelSaveControlComposer extends WiredPanelComposer<[ number, string ]>
+export class WiredPanelSaveControlComposer extends WiredPanelComposer<[ number, string, boolean, number, number ]>
 {
-    constructor(controlId: number, name: string)
+    constructor(controlId: number, name: string, enabled: boolean, effectMode: number, conditionMode: number)
     {
         super();
 
-        this._data = [ controlId, name ];
+        this._data = [ controlId, name, enabled, effectMode, conditionMode ];
+    }
+}
+
+/** Copies a control, with its triggers, conditions and effects and their settings. */
+export class WiredPanelCopyControlComposer extends WiredPanelComposer<[ number ]>
+{
+    constructor(controlId: number)
+    {
+        super();
+
+        this._data = [ controlId ];
     }
 }
 
@@ -218,7 +250,8 @@ export const RegisterWiredPanelMessages = () =>
             [ WIRED_PANEL_DELETE_CONTROL, WiredPanelDeleteControlComposer ],
             [ WIRED_PANEL_ADD_ITEM, WiredPanelAddItemComposer ],
             [ WIRED_PANEL_REMOVE_ITEM, WiredPanelRemoveItemComposer ],
-            [ WIRED_PANEL_OPEN_ITEM, WiredPanelOpenItemComposer ]
+            [ WIRED_PANEL_OPEN_ITEM, WiredPanelOpenItemComposer ],
+            [ WIRED_PANEL_COPY_CONTROL, WiredPanelCopyControlComposer ]
         ])
     });
 }

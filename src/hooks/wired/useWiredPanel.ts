@@ -1,7 +1,7 @@
 import { RoomEngineObjectEvent, RoomObjectCategory, RoomSessionEvent } from '@nitrots/nitro-renderer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBetween } from 'use-between';
-import { GetRoomEngine, IWiredPanelControl, IWiredPanelType, SendMessageComposer, SetWiredPanelItemIds, WIRED_PANEL_CLASSNAME, WiredPanelAddItemComposer, WiredPanelDataEvent, WiredPanelDeleteControlComposer, WiredPanelOpenComposer, WiredPanelOpenItemComposer, WiredPanelRemoveItemComposer, WiredPanelSaveControlComposer } from '../../api';
+import { GetRoomEngine, IWiredPanelControl, IWiredPanelType, SendMessageComposer, SetWiredPanelItemIds, WIRED_PANEL_CLASSNAME, WiredPanelAddItemComposer, WiredPanelConditionMode, WiredPanelCopyControlComposer, WiredPanelDataEvent, WiredPanelDeleteControlComposer, WiredPanelEffectMode, WiredPanelOpenComposer, WiredPanelOpenItemComposer, WiredPanelRemoveItemComposer, WiredPanelSaveControlComposer } from '../../api';
 import { useMessageEvent, useRoomEngineEvent, useRoomSessionManagerEvent } from '../events';
 
 export interface IWiredPanelData
@@ -31,10 +31,12 @@ const useWiredPanelState = () =>
     {
         isCreating.current = true;
 
-        SendMessageComposer(new WiredPanelSaveControlComposer(0, ''));
+        SendMessageComposer(new WiredPanelSaveControlComposer(0, '', true, WiredPanelEffectMode.ALL, WiredPanelConditionMode.ALL));
     }
 
-    const saveControl = (controlId: number, name: string) => SendMessageComposer(new WiredPanelSaveControlComposer(controlId, name));
+    const saveControl = (controlId: number, name: string, enabled: boolean, effectMode: number, conditionMode: number) => SendMessageComposer(new WiredPanelSaveControlComposer(controlId, name, enabled, effectMode, conditionMode));
+
+    const copyControl = (controlId: number) => SendMessageComposer(new WiredPanelCopyControlComposer(controlId));
 
     const deleteControls = (controlIds: number[]) =>
     {
@@ -84,7 +86,7 @@ const useWiredPanelState = () =>
         SetWiredPanelItemIds([]);
     });
 
-    return { isVisible, panel, selectedControlId, setSelectedControlId, open, close, createControl, saveControl, deleteControls, addItem, removeItem, openItem };
+    return { isVisible, panel, selectedControlId, setSelectedControlId, open, close, createControl, saveControl, copyControl, deleteControls, addItem, removeItem, openItem };
 }
 
 export const useWiredPanel = () => useBetween(useWiredPanelState);
