@@ -26,4 +26,6 @@ export class WiredActionLayoutCode
     public static BOT_FOLLOW_AVATAR: number = 25;
     public static BOT_CHANGE_FIGURE: number = 26;
     public static BOT_TALK_DIRECT_TO_AVTR: number = 27;
+    // Hotel-only: the WIRED Control Panel's Run Control effect.
+    public static RUN_CONTROL: number = 100;
 }
