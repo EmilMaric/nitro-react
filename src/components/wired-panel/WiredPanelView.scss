@@ -1,0 +1,17 @@
+.nitro-wired-panel {
+    width: 440px;
+
+    .wired-panel-controls {
+        min-width: 0;
+    }
+
+    // The shop list's rows are 23px high; a little more room reads better here.
+    .wired-panel-list .layout-grid-item {
+        height: 26px !important;
+        cursor: pointer;
+
+        &:hover {
+            background-color: #b6bec5;
+        }
+    }
+}
