@@ -5,7 +5,7 @@ export const ROOM_ZOOM_DEFAULT = 1;
 export const ROOM_ZOOM_MIN = 0.25;
 export const ROOM_ZOOM_MAX = 2;
 
-// Zoom levels this close to the default snap to it, so the room can go back to crisp, unscaled pixels.
+// Zooming towards the default snaps to it from this close, so the room can go back to crisp, unscaled pixels.
 const DEFAULT_SNAP = 0.03;
 
 // The canvas offset is stored in whole pixels (the renderer drops the decimals). Working out the next zoom from that
@@ -30,7 +30,11 @@ export const ZoomRoomCanvas = (roomId: number, scale: number, x: number = null, 
 
     let newScale = Math.min(ROOM_ZOOM_MAX, Math.max(ROOM_ZOOM_MIN, scale));
 
-    if(Math.abs(newScale - ROOM_ZOOM_DEFAULT) < DEFAULT_SNAP) newScale = ROOM_ZOOM_DEFAULT;
+    // Snap only when zooming towards the default. Zooming away from it with small steps (slow wheel scrolls,
+    // trackpads) would otherwise snap straight back to it, and the zoom could never leave the default.
+    const distance = Math.abs(newScale - ROOM_ZOOM_DEFAULT);
+
+    if((distance < DEFAULT_SNAP) && (distance < Math.abs(oldScale - ROOM_ZOOM_DEFAULT))) newScale = ROOM_ZOOM_DEFAULT;
 
     if(newScale === oldScale) return oldScale;
 
