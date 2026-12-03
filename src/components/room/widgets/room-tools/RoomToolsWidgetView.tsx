@@ -1,12 +1,12 @@
-import { GetGuestRoomResultEvent, NavigatorSearchComposer, RateFlatMessageComposer } from '@nitrots/nitro-renderer';
+import { GetGuestRoomResultEvent, NavigatorSearchComposer, RateFlatMessageComposer, RoomEngineEvent } from '@nitrots/nitro-renderer';
 import { FC, useEffect, useState } from 'react';
-import { CreateLinkEvent, GetRoomEngine, LocalizeText, SendMessageComposer } from '../../../../api';
+import { CreateLinkEvent, GetRoomEngine, LocalizeText, ROOM_ZOOM_DEFAULT, SendMessageComposer, ZoomRoomCanvas } from '../../../../api';
 import { Base, classNames, Column, Flex, Text, TransitionAnimation, TransitionAnimationTypes } from '../../../../common';
-import { useMessageEvent, useNavigator, useRoom } from '../../../../hooks';
+import { useMessageEvent, useNavigator, useRoom, useRoomEngineEvent } from '../../../../hooks';
 
 export const RoomToolsWidgetView: FC<{}> = props =>
 {
-    const [ isZoomedIn, setIsZoomedIn ] = useState<boolean>(false);
+    const [ zoom, setZoom ] = useState<number>(ROOM_ZOOM_DEFAULT);
     const [ roomName, setRoomName ] = useState<string>(null);
     const [ roomOwner, setRoomOwner ] = useState<string>(null);
     const [ roomTags, setRoomTags ] = useState<string[]>(null);
@@ -22,17 +22,9 @@ export const RoomToolsWidgetView: FC<{}> = props =>
                 CreateLinkEvent('navigator/toggle-room-info');
                 return;
             case 'zoom':
-                setIsZoomedIn(prevValue =>
-                {
-                    let scale = GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1);
-
-                    if(!prevValue) scale /= 2;
-                    else scale *= 2;
-
-                    GetRoomEngine().setRoomInstanceRenderingCanvasScale(roomSession.roomId, 1, scale);
-
-                    return !prevValue;
-                });
+                // At the default zoom, zoom out to half size. Zoomed any other way (also with the mouse wheel),
+                // go back to the default.
+                ZoomRoomCanvas(roomSession.roomId, ((zoom === ROOM_ZOOM_DEFAULT) ? (ROOM_ZOOM_DEFAULT / 2) : ROOM_ZOOM_DEFAULT));
                 return;
             case 'chat_history':
                 CreateLinkEvent('chat-history/toggle');
@@ -61,6 +53,13 @@ export const RoomToolsWidgetView: FC<{}> = props =>
         if(roomTags !== parser.data.tags) setRoomTags(parser.data.tags);
     });
 
+    useRoomEngineEvent<RoomEngineEvent>(RoomEngineEvent.ROOM_ZOOMED, event =>
+    {
+        if(event.roomId !== roomSession.roomId) return;
+
+        setZoom(GetRoomEngine().getRoomInstanceRenderingCanvasScale(roomSession.roomId, 1));
+    });
+
     useEffect(() =>
     {
         setIsOpen(true);
@@ -74,7 +73,7 @@ export const RoomToolsWidgetView: FC<{}> = props =>
         <Flex className="nitro-room-tools-container" gap={ 2 }>
             <Column center className="nitro-room-tools p-2">
                 <Base pointer title={ LocalizeText('room.settings.button.text') } className="icon icon-cog" onClick={ () => handleToolClick('settings') } />
-                <Base pointer title={ LocalizeText('room.zoom.button.text') } onClick={ () => handleToolClick('zoom') } className={ classNames('icon', (!isZoomedIn && 'icon-zoom-less'), (isZoomedIn && 'icon-zoom-more')) } />
+                <Base pointer title={ LocalizeText('room.zoom.button.text') } onClick={ () => handleToolClick('zoom') } className={ classNames('icon', ((zoom >= ROOM_ZOOM_DEFAULT) && 'icon-zoom-less'), ((zoom < ROOM_ZOOM_DEFAULT) && 'icon-zoom-more')) } />
                 <Base pointer title={ LocalizeText('room.chathistory.button.text') } onClick={ () => handleToolClick('chat_history') } className="icon icon-chat-history" />
                 { navigatorData.canRate &&
                     <Base pointer title={ LocalizeText('room.like.button.text') } onClick={ () => handleToolClick('like_room') } className="icon icon-like-room" /> }
