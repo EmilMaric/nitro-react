@@ -1,3 +1,4 @@
+export * from './ApplyFurniIconOverrides';
 export * from './DispatchMouseEvent';
 export * from './DispatchTouchEvent';
 export * from './GetOwnRoomObject';
